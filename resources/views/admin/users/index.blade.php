@@ -25,8 +25,14 @@
                 <thead><tr><th scope="col">Имя</th><th scope="col">Телефон</th><th scope="col">План</th><th scope="col">Статус</th><th scope="col">Регистрация, UTC</th></tr></thead>
                 <tbody>
                 @forelse ($users as $user)
+                    @php($name = $user->displayName())
                     <tr>
-                        <th scope="row"><a href="{{ route('admin.users.show', $user->public_id) }}">{{ $user->displayName() ?? 'Без имени' }}</a></th>
+                        <th scope="row">
+                            <a href="{{ route('admin.users.show', $user->public_id) }}">{{ $name ?? $user->temporaryDisplayName() }}</a>
+                            @if ($name === null)
+                                <p class="catalog-meta">Имя не указано</p>
+                            @endif
+                        </th>
                         <td>{{ $user->phone }}</td>
                         <td>{{ strtoupper($user->effectivePlan()) }}</td>
                         <td><span class="status{{ $user->isBlocked() ? '' : ' ready' }}">{{ $user->isBlocked() ? 'Заблокирован' : 'Активен' }}</span></td>

@@ -44,6 +44,26 @@ class AdminMobileUsersTest extends TestCase
         $this->deleteJson('/admin/v1/users/'.$first->public_id)->assertForbidden();
     }
 
+    public function test_profiles_without_a_name_show_a_temporary_label_until_the_user_saves_a_name(): void
+    {
+        $user = $this->mobileUser(['name' => null, 'first_name' => null, 'last_name' => null, 'language' => 'en']);
+        $access = $this->signIn()['accessToken'];
+        $admin = AdminUser::factory()->create(['permissions' => ['users.view']]);
+        $card = route('admin.users.show', $user->public_id);
+
+        $this->actingAs($admin, 'admin')->get(route('admin.users.index'))
+            ->assertOk()->assertSee('Мандрівник 0142')->assertSee('Имя не указано');
+        $this->get($card)->assertOk()->assertSee('Мандрівник 0142')->assertSee('Имя не указано');
+        $this->assertDatabaseHas('users', ['id' => $user->id, 'first_name' => null, 'last_name' => null]);
+
+        $this->withToken($access)->patchJson('/v1/me', ['lastName' => 'Кобашная'])->assertOk();
+        $this->get($card)->assertOk()->assertSee('Кобашная')->assertDontSee('Имя не указано');
+
+        $this->patchJson('/v1/me', ['firstName' => 'Юля', 'middleName' => 'Сергіївна'])->assertOk();
+        $this->get(route('admin.users.index'))->assertOk()->assertSee('Юля Кобашная')->assertDontSee('Мандрівник 0142');
+        $this->get($card)->assertOk()->assertSee('Юля Кобашная')->assertDontSee('Имя не указано');
+    }
+
     public function test_granted_pro_is_returned_by_the_mobile_profile_and_expires_automatically(): void
     {
         $this->freezeTime();

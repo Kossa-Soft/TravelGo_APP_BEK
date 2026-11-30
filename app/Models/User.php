@@ -54,8 +54,15 @@ class User extends Authenticatable
 
     public function displayName(): ?string
     {
-        $name = implode(' ', array_filter([$this->last_name, $this->first_name, $this->middle_name]));
+        $firstName = Str::trim((string) $this->first_name);
+        $lastName = Str::trim((string) $this->last_name);
+        $name = trim($firstName.' '.$lastName);
 
-        return $name !== '' ? $name : $this->name;
+        return $name !== '' ? $name : null;
+    }
+
+    public function temporaryDisplayName(): string
+    {
+        return 'Мандрівник '.substr((string) $this->phone, -4);
     }
 }

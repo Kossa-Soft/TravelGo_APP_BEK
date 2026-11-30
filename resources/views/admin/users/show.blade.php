@@ -1,5 +1,7 @@
 @extends('admin.layout')
-@section('title', $user->displayName() ?? 'Пользователь')
+@php($name = $user->displayName())
+@php($displayName = $name ?? $user->temporaryDisplayName())
+@section('title', $displayName)
 
 @section('content')
     <nav class="catalog-nav" aria-label="Пользователи">
@@ -16,7 +18,10 @@
                     @endif
                     <div>
                         <h2>{{ $user->phone }}</h2>
-                        <p>{{ $user->displayName() ?? 'Без имени' }}</p>
+                        <p>{{ $displayName }}</p>
+                        @if ($name === null)
+                            <small class="catalog-meta">Имя не указано</small>
+                        @endif
                     </div>
                 </div>
                 <span class="status{{ $user->isBlocked() ? '' : ' ready' }}">{{ $user->isBlocked() ? 'Заблокирован' : 'Активен' }}</span>
