@@ -59,8 +59,9 @@ class SessionController extends Controller
         $request->session()->regenerate();
 
         return match (true) {
-            $guard->user()->hasPermission('integrations.alphasms.view') => to_route('admin.integrations.show'),
+            $guard->user()->hasPermission('integrations.alphasms.view') || $guard->user()->hasPermission('integrations.firebase.view') => to_route('admin.integrations.show'),
             $guard->user()->hasPermission('users.view') => to_route('admin.users.index'),
+            $guard->user()->hasPermission('notifications.view') => to_route('admin.notifications.index'),
             default => to_route('admin.travelgo.home'),
         };
     }

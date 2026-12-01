@@ -7,7 +7,6 @@ use App\Jobs\DeleteAvatarFiles;
 use App\Models\MobileSession;
 use App\Models\PhoneVerification;
 use App\Models\User;
-use App\Notifications\AccountSecurityNotification;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -22,7 +21,11 @@ class MobileProfile
         'middleName' => 'middle_name',
     ];
 
-    public function __construct(private readonly MobileAuth $auth, private readonly AvatarImages $images) {}
+    public function __construct(
+        private readonly MobileAuth $auth,
+        private readonly AvatarImages $images,
+        private readonly MobileNotifications $notifications,
+    ) {}
 
     public function update(MobileSession $session, array $data): array
     {
@@ -40,6 +43,10 @@ class MobileProfile
             }
             if (array_key_exists('language', $data)) {
                 $user->language = $data['language'];
+            }
+
+            if (array_key_exists('notificationCountry', $data)) {
+                $user->notification_country = $data['notificationCountry'];
             }
 
             $user->save();
@@ -73,7 +80,7 @@ class MobileProfile
             $user->save();
             $this->auth->clearAccountChallenges($user);
             $this->auth->revokeOtherSessions($session);
-            $user->notify(new AccountSecurityNotification('password_changed'));
+            $this->notifications->security($user, 'password_changed');
         });
     }
 

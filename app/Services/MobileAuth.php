@@ -8,7 +8,6 @@ use App\Jobs\SendVerificationSms;
 use App\Models\MobileSession;
 use App\Models\PhoneVerification;
 use App\Models\User;
-use App\Notifications\AccountSecurityNotification;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
@@ -19,6 +18,8 @@ use SensitiveParameter;
 
 class MobileAuth
 {
+    public function __construct(private readonly MobileNotifications $notifications) {}
+
     public function startRegistration(string $phone, #[SensitiveParameter] string $password, string $language, string $ip): array
     {
         $this->limitSms($phone, $ip);
@@ -253,7 +254,7 @@ class MobileAuth
 
         $this->clearAccountChallenges($user);
         $this->revokeOtherSessions($session);
-        $user->notify(new AccountSecurityNotification('phone_changed'));
+        $this->notifications->security($user, 'phone_changed');
 
         if ($previousPhone !== null && config('mobile_auth.send_sms')) {
             SendPhoneChangedSms::dispatch($previousPhone, $user->language)
@@ -339,6 +340,7 @@ class MobileAuth
 
             $this->clearAccountChallenges($user);
             MobileSession::query()->where('user_id', $user->id)->delete();
+            $this->notifications->security($user, 'password_changed');
         });
     }
 
@@ -439,6 +441,7 @@ class MobileAuth
             'birthDate' => $user->birth_date?->format('Y-m-d'),
             'avatarUrl' => $user->avatar_id === null ? null : AvatarImages::url($user->public_id, $user->avatar_id),
             'language' => $user->language,
+            'notificationCountry' => $user->notification_country,
             'plan' => $plan,
             'planUntil' => $plan === 'pro' ? $user->plan_until?->utc()->format('Y-m-d\TH:i:s\Z') : null,
             'createdAt' => $user->created_at->utc()->format('Y-m-d\TH:i:s\Z'),

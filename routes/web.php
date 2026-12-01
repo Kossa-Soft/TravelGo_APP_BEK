@@ -1,8 +1,10 @@
 <?php
 
 use App\Http\Controllers\AccountDeletionController;
+use App\Http\Controllers\Admin\FirebaseIntegrationController;
 use App\Http\Controllers\Admin\IntegrationController;
 use App\Http\Controllers\Admin\MobileUserController;
+use App\Http\Controllers\Admin\NotificationCampaignController;
 use App\Http\Controllers\Admin\SessionController;
 use App\Http\Controllers\Admin\StaffController;
 use App\Http\Controllers\Admin\TravelGoController;
@@ -30,8 +32,9 @@ Route::prefix('admin')->name('admin.')->middleware('cache.headers:private;no_sto
             $admin = $request->user('admin');
 
             return match (true) {
-                $admin->hasPermission('integrations.alphasms.view') => to_route('admin.integrations.show'),
+                $admin->hasPermission('integrations.alphasms.view') || $admin->hasPermission('integrations.firebase.view') => to_route('admin.integrations.show'),
                 $admin->hasPermission('users.view') => to_route('admin.users.index'),
+                $admin->hasPermission('notifications.view') => to_route('admin.notifications.index'),
                 default => to_route('admin.travelgo.home'),
             };
         })->name('home');
@@ -86,6 +89,14 @@ Route::prefix('admin')->name('admin.')->middleware('cache.headers:private;no_sto
             });
         }
 
+        foreach (['notifications' => 'notifications.', 'v1/notifications' => 'notifications.api.'] as $prefix => $name) {
+            Route::prefix($prefix)->name($name)->middleware('can:notifications.view')->group(function (): void {
+                Route::get('/', [NotificationCampaignController::class, 'index'])->name('index');
+                Route::post('/', [NotificationCampaignController::class, 'store'])
+                    ->middleware(['can:notifications.create', 'throttle:6,1'])->name('store');
+            });
+        }
+
         Route::prefix('staff')->name('staff.')->middleware('can:staff.manage')->group(function (): void {
             Route::get('/', [StaffController::class, 'index'])->name('index');
             Route::post('/', [StaffController::class, 'store'])->middleware('throttle:8,1')->name('store');
@@ -93,8 +104,14 @@ Route::prefix('admin')->name('admin.')->middleware('cache.headers:private;no_sto
             Route::patch('{admin}', [StaffController::class, 'update'])->middleware('throttle:12,1')->name('update');
         });
 
+        Route::get('integrations', [IntegrationController::class, 'show'])->middleware('can:integrations.view')->name('integrations.show');
+        Route::middleware(['can:integrations.firebase.view', 'can:integrations.firebase.update'])->group(function (): void {
+            Route::patch('integrations/firebase', [FirebaseIntegrationController::class, 'update'])
+                ->middleware('throttle:10,1')->name('integrations.firebase.update');
+            Route::post('integrations/firebase/check', [FirebaseIntegrationController::class, 'check'])
+                ->middleware('throttle:5,1')->name('integrations.firebase.check');
+        });
         Route::middleware('can:integrations.alphasms.view')->group(function (): void {
-            Route::get('integrations', [IntegrationController::class, 'show'])->name('integrations.show');
             Route::middleware('can:integrations.alphasms.update')->group(function (): void {
                 Route::patch('integrations/alphasms', [IntegrationController::class, 'update'])
                     ->middleware('throttle:10,1')->name('integrations.update');

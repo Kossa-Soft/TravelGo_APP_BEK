@@ -15,7 +15,7 @@ use Illuminate\Validation\ValidationException;
 
 class TravelGoCatalog
 {
-    public function __construct(private TravelGoGeo $geo) {}
+    public function __construct(private TravelGoGeo $geo, private readonly NotificationCampaigns $notifications) {}
 
     private const array DATA_FIELDS = [
         'timeZone', 'radiusKm', 'coverImage', 'coverCredit', 'category', 'shortDescription', 'description', 'history', 'facts',
@@ -40,6 +40,8 @@ class TravelGoCatalog
             $original = $record->getOriginal('data') ?? [];
             $recalculate = $calculateGeometry && $type === TravelGoType::Route && ($id === null || $record->isDirty('parent_id')
                 || array_intersect_key($record->data, $geometryFields) != array_intersect_key($original, $geometryFields));
+            $notify = $actor !== null && $type === TravelGoType::Route && $record->status === ContentStatus::Published
+                && $record->isDirty(['name', 'data', 'parent_id']);
             $record->save();
             if ($recalculate && $this->recalculate($record, useProvider: true)) {
                 $record->save();
@@ -48,11 +50,17 @@ class TravelGoCatalog
                 $this->checkPublishable($record);
             }
             $this->audit($record, $actor, $id === null ? 'create' : 'edit', ['fields' => array_keys($input)]);
+            if ($notify) {
+                $this->notifications->routeUpdated($record);
+            }
             if ($type === TravelGoType::Place && $record->wasChanged(['latitude', 'longitude'])) {
                 $this->usingPlace($record)->each(function (TravelGoContent $route) use ($actor): void {
-                    $this->recalculate($route);
+                    $changed = $this->recalculate($route);
                     $route->save();
                     $this->audit($route, $actor, 'recalculate');
+                    if ($changed && $actor !== null && $route->status === ContentStatus::Published) {
+                        $this->notifications->routeUpdated($route);
+                    }
                 });
             }
 
@@ -186,7 +194,11 @@ class TravelGoCatalog
                     'visit_minutes' => (int) ($stop['visitMinutes'] ?? $place->data['visitMinutes'] ?? 20),
                     'note' => isset($stop['note']) ? json_encode($stop['note'], JSON_THROW_ON_ERROR) : null];
             }
-            DB::table('travelgo_route_stops')->where('route_id', $route->id)->delete();
+            $existingStops = DB::table('travelgo_route_stops')->where('route_id', $route->id);
+            $changed = $admin !== null && $route->status === ContentStatus::Published
+                && $existingStops->orderBy('position')->get(['route_id', 'place_id', 'position', 'visit_minutes', 'note'])
+                    ->map(fn (object $stop): array => (array) $stop)->all() !== $rows;
+            $existingStops->delete();
             if ($rows !== []) {
                 DB::table('travelgo_route_stops')->insert($rows);
             }
@@ -196,6 +208,9 @@ class TravelGoCatalog
                 $this->checkPublishable($route);
             }
             $this->audit($route, $admin, 'stops', ['count' => count($rows)]);
+            if ($changed) {
+                $this->notifications->routeUpdated($route);
+            }
 
             return $route;
         });
@@ -205,12 +220,15 @@ class TravelGoCatalog
     {
         return $this->write(function () use ($id, $admin): TravelGoContent {
             $route = $this->find(TravelGoType::Route, $id);
-            $this->recalculate($route, useProvider: true);
+            $changed = $this->recalculate($route, useProvider: true);
             $route->save();
             if ($route->status === ContentStatus::Published) {
                 $this->checkPublishable($route);
             }
             $this->audit($route, $admin, 'recalculate');
+            if ($changed && $route->status === ContentStatus::Published) {
+                $this->notifications->routeUpdated($route);
+            }
 
             return $route;
         });

@@ -3,6 +3,7 @@
 namespace App\Providers;
 
 use App\Http\Controllers\Admin\MobileUserController;
+use App\Http\Controllers\Admin\NotificationCampaignController;
 use App\Models\AdminUser;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
@@ -23,9 +24,13 @@ class AppServiceProvider extends ServiceProvider
         Gate::define('integrations.alphasms.view', fn (AdminUser $admin): bool => $admin->hasPermission('integrations.alphasms.view'));
         Gate::define('integrations.alphasms.update', fn (AdminUser $admin): bool => $admin->hasPermission('integrations.alphasms.update'));
 
+        Gate::define('integrations.firebase.view', fn (AdminUser $admin): bool => $admin->hasPermission('integrations.firebase.view'));
+        Gate::define('integrations.firebase.update', fn (AdminUser $admin): bool => $admin->hasPermission('integrations.firebase.update'));
+        Gate::define('integrations.view', fn (AdminUser $admin): bool => $admin->hasPermission('integrations.alphasms.view') || $admin->hasPermission('integrations.firebase.view'));
+
         Gate::define('staff.manage', fn (AdminUser $admin): bool => $admin->is_superadmin);
 
-        foreach (array_keys(MobileUserController::PERMISSIONS) as $permission) {
+        foreach (array_keys(MobileUserController::PERMISSIONS + NotificationCampaignController::PERMISSIONS) as $permission) {
             Gate::define($permission, fn (AdminUser $admin): bool => $admin->hasPermission($permission));
         }
 

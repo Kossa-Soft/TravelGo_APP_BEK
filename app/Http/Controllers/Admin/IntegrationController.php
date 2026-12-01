@@ -3,9 +3,12 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Exceptions\AlphaSmsException;
+use App\Exceptions\FirebaseMessagingException;
 use App\Http\Controllers\Controller;
 use App\Models\IntegrationSetting;
 use App\Services\AlphaSms;
+use App\Services\FirebaseMessaging;
+use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -19,7 +22,19 @@ class IntegrationController extends Controller
     {
         $settings = IntegrationSetting::query()->where('provider', 'alphasms')->firstOrFail();
 
+        $firebase = Gate::allows('integrations.firebase.view') ? IntegrationSetting::query()->where('provider', 'firebase')->firstOrFail() : null;
+        $firebaseProject = null;
+        if ($firebase?->getRawOriginal('api_key') !== null) {
+            try {
+                $firebaseProject = FirebaseMessaging::credentials($firebase->api_key)['project_id'];
+            } catch (DecryptException|FirebaseMessagingException) {
+                $firebaseProject = null;
+            }
+        }
+
         return view('admin.integrations', [
+            'firebase' => $firebase,
+            'firebaseProject' => $firebaseProject,
             'sender' => $settings->sender,
             'hasKey' => $settings->getRawOriginal('api_key') !== null,
             'updatedAt' => $settings->updated_at,

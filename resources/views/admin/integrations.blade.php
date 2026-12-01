@@ -15,6 +15,7 @@
         </div>
     @endif
 
+    @can('integrations.alphasms.view')
     <section class="card" aria-labelledby="alphasms-title">
         <div class="card-title">
             <div>
@@ -107,4 +108,8 @@
             <p class="meta">Обновлено <time datetime="{{ $updatedAt->toIso8601String() }}">{{ $updatedAt->format('d.m.Y H:i T') }}</time></p>
         @endif
     </section>
+    @endcan
+    @if ($firebase)
+        @include('admin.firebase-integration', ['settings' => $firebase])
+    @endif
 @endsection

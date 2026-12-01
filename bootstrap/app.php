@@ -26,7 +26,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->redirectUsersTo(fn (Request $request) => $request->is('admin', 'admin/*') ? route('admin.home') : '/');
     })
     ->withExceptions(function (Exceptions $exceptions): void {
-        $exceptions->dontFlash(['api_key', 'admin_password', 'code', 'phone', 'newPhone', 'currentPassword', 'newPassword', 'accessToken', 'refreshToken', 'resetToken']);
+        $exceptions->dontFlash(['api_key', 'firebase_credentials', 'token', 'admin_password', 'code', 'phone', 'newPhone', 'currentPassword', 'newPassword', 'accessToken', 'refreshToken', 'resetToken']);
         $exceptions->dontReport([ContentException::class, MobileApiException::class]);
         $exceptions->dontReportWhen(fn (Throwable $exception): bool => $exception instanceof QueryException
             && request()->is('v1/geo/*', 'v1/places/*', 'v1/routes/nearby'));

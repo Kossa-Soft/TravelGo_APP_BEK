@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Mobile\AuthController;
 use App\Http\Controllers\Mobile\CatalogController;
+use App\Http\Controllers\Mobile\NotificationController;
 use App\Http\Controllers\Mobile\ProfileController;
 use App\Http\Controllers\Mobile\SavedRouteController;
 use Illuminate\Support\Facades\Route;
@@ -16,6 +17,17 @@ Route::prefix('auth')->group(function (): void {
     Route::post('password/forgot', [AuthController::class, 'startRecovery']);
     Route::post('password/verify', [AuthController::class, 'verifyRecovery']);
     Route::post('password/reset', [AuthController::class, 'resetPassword']);
+});
+
+Route::prefix('me')->middleware('throttle:60,1')->group(function (): void {
+    Route::get('notifications', [NotificationController::class, 'index']);
+    Route::get('notifications/unread-count', [NotificationController::class, 'unreadCount']);
+    Route::post('notifications/read-all', [NotificationController::class, 'readAll']);
+    Route::post('notifications/{id}/read', [NotificationController::class, 'read'])->whereUuid('id');
+    Route::get('notification-settings', [NotificationController::class, 'settings']);
+    Route::patch('notification-settings', [NotificationController::class, 'updateSettings']);
+    Route::post('devices', [NotificationController::class, 'registerDevice']);
+    Route::delete('devices', [NotificationController::class, 'removeDevice']);
 });
 
 Route::get('me', [AuthController::class, 'me']);

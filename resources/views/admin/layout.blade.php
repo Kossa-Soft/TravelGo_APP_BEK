@@ -52,7 +52,15 @@
                             <span class="rail-label">Администраторы</span>
                         </a>
                     @endcan
-                    @can('integrations.alphasms.view')
+                    @can('notifications.view')
+                        <a class="nav-item" href="{{ route('admin.notifications.index') }}" @if (request()->routeIs('admin.notifications.*')) aria-current="page" @endif>
+                            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true">
+                                <path d="M18 8a6 6 0 0 0-12 0c0 6-3 7-3 9h18c0-2-3-3-3-9m-8 12a2 2 0 0 0 4 0"/>
+                            </svg>
+                            <span class="rail-label">Уведомления</span>
+                        </a>
+                    @endcan
+                    @can('integrations.view')
                         <a class="nav-item" href="{{ route('admin.integrations.show') }}" @if (request()->routeIs('admin.integrations.*')) aria-current="page" @endif>
                             <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true">
                                 <path d="M8 4v5m8-5v5M6 9h12v3a6 6 0 0 1-12 0zm6 9v3"/>

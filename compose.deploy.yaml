@@ -29,7 +29,7 @@ services:
 
   worker:
     <<: *app
-    command: ["php", "artisan", "queue:work", "database", "--queue=mobile-sms,default", "--sleep=2", "--timeout=30", "--no-interaction"]
+    command: ["php", "artisan", "queue:work", "database", "--queue=mobile-sms,default,mobile-push", "--sleep=2", "--timeout=30", "--no-interaction"]
     stop_grace_period: 40s
 
   scheduler:

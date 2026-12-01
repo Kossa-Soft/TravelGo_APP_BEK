@@ -30,7 +30,7 @@
                 </table>
             </div>
             <div class="editor-grid">
-                @foreach (['travelgo.publication.view' => 'Очередь публикации', 'travelgo.audit.view' => 'Журнал TravelGo', 'integrations.alphasms.view' => 'Просмотр AlphaSMS', 'integrations.alphasms.update' => 'Настройка AlphaSMS'] + \App\Http\Controllers\Admin\MobileUserController::PERMISSIONS as $permission => $label)
+                @foreach (['travelgo.publication.view' => 'Очередь публикации', 'travelgo.audit.view' => 'Журнал TravelGo', 'integrations.alphasms.view' => 'Просмотр AlphaSMS', 'integrations.alphasms.update' => 'Настройка AlphaSMS', 'integrations.firebase.view' => 'Просмотр Firebase', 'integrations.firebase.update' => 'Настройка Firebase'] + \App\Http\Controllers\Admin\MobileUserController::PERMISSIONS + \App\Http\Controllers\Admin\NotificationCampaignController::PERMISSIONS as $permission => $label)
                     <label class="check-label"><input type="checkbox" name="permissions[]" value="{{ $permission }}" @checked(in_array($permission, $selected, true))>{{ $label }}</label>
                 @endforeach
             </div>

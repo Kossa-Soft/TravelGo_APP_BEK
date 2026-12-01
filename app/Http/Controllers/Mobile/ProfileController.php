@@ -30,6 +30,7 @@ class ProfileController extends Controller
             'middleName' => ['sometimes', 'nullable'],
             'birthDate' => ['sometimes', 'nullable'],
             'language' => ['sometimes', 'required', 'in:uk,en,de,es,fr'],
+            'notificationCountry' => ['sometimes', 'nullable', 'string', 'regex:/\A[A-Z]{2}\z/'],
         ]);
 
         return $this->json($this->profile->update($session, $data));
